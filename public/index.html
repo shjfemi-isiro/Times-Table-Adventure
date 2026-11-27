@@ -589,6 +589,8 @@
         <input id="nameInput" type="text" maxlength="16" placeholder="Type your name..." autocomplete="off">
         <button class="btn btn-primary" id="startProfileBtn" style="width:100%;">Let's go!</button>
         <div class="saved-profiles" id="savedProfiles"></div>
+        <div class="saved-profiles" id="familyPlayers"></div>
+        <p style="margin:14px 0 0; font-size:.8rem; font-weight:700;"><a href="/parents/" style="color:var(--ink-soft);">Grown-ups: sign in to back up progress</a></p>
       </div>
     </div>
   </section>
@@ -718,6 +720,7 @@
         <div class="mini-stat"><div class="v" id="resultBestStreak">0</div><div class="l">Best streak</div></div>
         <div class="mini-stat"><div class="v" id="resultAvgTime">0s</div><div class="l">Avg. speed</div></div>
       </div>
+      <p id="syncNote" role="status" style="text-align:center; color:var(--ink-soft); font-weight:700; margin:10px 0 0; min-height:1.2em;"></p>
       <div id="newBadgesWrap" style="display:none;">
         <div class="section-title" style="justify-content:center;">🏅 New badges unlocked!</div>
         <div class="new-badge-strip" id="newBadgeStrip"></div>
@@ -837,6 +840,49 @@ var allProfiles = loadAllProfiles();
 var profile = null;
 
 /* ============================================================
+   BACKUP: rounds are kept on this device and sent to the
+   grown-ups' area only when a grown-up has paired this device
+   (from the Grown-ups page) and turned on Back up progress.
+   ============================================================ */
+
+var SYNC_QUEUE = 'tta.queue.v1', SYNC_TOKEN = 'tta.deviceToken', SYNC_CHILDREN = 'tta.children';
+var BRIDGE_IDS = { 'tower-bridge': 'tower', 'golden-gate': 'golden-gate', 'london-bridge': 'london', 'third-mainland': 'third-mainland', 'sixth-october': '6th-october' };
+function syncRead(key, fallback){ try{ var v = localStorage.getItem(key); return v ? JSON.parse(v) : fallback; }catch(e){ return fallback; } }
+function syncToken(){ try{ return localStorage.getItem(SYNC_TOKEN); }catch(e){ return null; } }
+function familyPlayers(){ return syncToken() ? syncRead(SYNC_CHILDREN, []) : []; }
+function newId(){
+  if(window.crypto && crypto.randomUUID) return crypto.randomUUID();
+  return 'xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx'.replace(/x/g, function(){ return (Math.random()*16|0).toString(16); });
+}
+function syncRecord(round){
+  var q = syncRead(SYNC_QUEUE, []);
+  q.push(round);
+  try{ localStorage.setItem(SYNC_QUEUE, JSON.stringify(q.slice(-200))); }catch(e){}
+}
+var syncBusy = false;
+function syncFlush(done){
+  var token = syncToken();
+  var q = syncRead(SYNC_QUEUE, []);
+  if(!token || !q.length || syncBusy || !window.fetch){ if(done) done(token ? (q.length ? 'waiting' : 'sent') : 'not_paired'); return; }
+  syncBusy = true;
+  var batch = q.slice(0, 20);
+  fetch('/api/sync', { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Device ' + token }, body: JSON.stringify({ sessions: batch }) })
+    .then(function(res){
+      syncBusy = false;
+      if(res.status === 401){ try{ localStorage.removeItem(SYNC_TOKEN); }catch(e){} if(done) done('not_paired'); return; }
+      if(!res.ok && res.status !== 422){ if(done) done('waiting'); return; }
+      // 202 accepted; 422 means a round can never be accepted, so it is dropped rather than block the rest.
+      var sent = {}; batch.forEach(function(r){ sent[r.id] = true; });
+      var left = syncRead(SYNC_QUEUE, []).filter(function(r){ return !sent[r.id]; });
+      try{ localStorage.setItem(SYNC_QUEUE, JSON.stringify(left)); }catch(e){}
+      if(left.length) syncFlush(done); else if(done) done('sent');
+    })
+    .catch(function(){ syncBusy = false; if(done) done('waiting'); });
+}
+window.addEventListener('online', function(){ syncFlush(); });
+setTimeout(function(){ syncFlush(); }, 1500);
+
+/* ============================================================
    AUDIO: Web Speech + Web Audio chimes
    ============================================================ */
 
@@ -937,7 +983,7 @@ function showScreen(name){
 function renderSavedProfiles(){
   var wrap = document.getElementById('savedProfiles');
   wrap.innerHTML = '';
-  var names = Object.keys(allProfiles);
+  var names = Object.keys(allProfiles).filter(function(n){ return n.indexOf('family:') !== 0; });
   if(!names.length) return;
   var label = document.createElement('div');
   label.style.cssText = 'width:100%; font-size:.72rem; color:var(--ink-soft); font-weight:700; margin-top:6px;';
@@ -975,19 +1021,42 @@ function renderSavedProfiles(){
   });
 }
 
+function renderFamilyPlayers(){
+  var wrap = document.getElementById('familyPlayers');
+  wrap.innerHTML = '';
+  var kids = familyPlayers();
+  if(!kids.length) return;
+  var label = document.createElement('div');
+  label.style.cssText = 'width:100%; font-size:.72rem; color:var(--ink-soft); font-weight:700; margin-top:10px;';
+  label.textContent = 'Your family (progress is backed up for your grown-up):';
+  wrap.appendChild(label);
+  kids.forEach(function(k){
+    var b = document.createElement('button');
+    b.className = 'saved-profile-btn';
+    b.textContent = k.label;
+    b.addEventListener('click', function(){ loadProfile(k.label, k); });
+    wrap.appendChild(b);
+  });
+}
+
 function openProfileScreen(){
   stopTimer();
   crossToken++;
   if(session) session.cancelled = true;
   document.getElementById('nameInput').value = '';
   renderSavedProfiles();
+  renderFamilyPlayers();
   showScreen('profile');
 }
 
-function loadProfile(name){
-  if(!allProfiles[name]) allProfiles[name] = blankProfile(name);
-  profile = allProfiles[name];
-  if(storageOK) localStorage.setItem(CURRENT_KEY, name);
+function loadProfile(name, familyChild){
+  // Family players (from a paired device) are kept apart from names typed on this device,
+  // so a typed name can never send rounds to a family's account.
+  var key = familyChild ? 'family:' + familyChild.id : name;
+  if(!allProfiles[key]) allProfiles[key] = blankProfile(name);
+  profile = allProfiles[key];
+  if(familyChild){ profile.name = name; profile.childId = familyChild.id; profile.ageBand = familyChild.ageBand; saveAllProfiles(allProfiles); }
+  if(storageOK) localStorage.setItem(CURRENT_KEY, key);
   document.getElementById('profileNameLabel').textContent = name;
   document.getElementById('profileChipBtn').style.display = 'flex';
   selectedVehicle = profile.vehicle || 'sports-car';
@@ -1214,6 +1283,8 @@ function startGame(){
     score: 0, streak: 0, bestStreak: 0,
     correctCount: 0,
     times: [],
+    items: [],
+    startedAt: new Date().toISOString(),
     lastQ: null,
     newBadges: [],
     answered: false
@@ -1238,6 +1309,7 @@ function nextQuestion(){
   if(session.qIndex >= session.total){ finishSession(); return; }
   session.qIndex++;
   session.answered = false;
+  session.helpUsed = false;
   crossToken++;
   answerBuffer = '';
   session.current = generateQuestion();
@@ -1335,6 +1407,7 @@ function submitAnswer(timedOut){
   var correct = (given === q.answer);
   var timeTaken = (Date.now() - qStartTime) / 1000;
   session.times.push(timeTaken);
+  session.items.push({ a: q.table, b: q.n, ok: correct, firstTry: true, ms: Math.min(600000, Math.round(timeTaken * 1000)), help: session.helpUsed ? 1 : 0 });
 
   // table stats
   var ts = profile.tableStats[q.table] || {correct:0,total:0};
@@ -1420,6 +1493,7 @@ function queueAchievement(id){
 
 document.getElementById('showDemoBtn').addEventListener('click', function(){
   if(!session || !session.current || session.answered) return;
+  session.helpUsed = true;
   resetVehiclePosition();
   animateCrossing(session.current, true);
 });
@@ -1445,6 +1519,23 @@ function finishSession(){
   });
   if(profile.sessions.length > 30) profile.sessions = profile.sessions.slice(-30);
   saveAllProfiles(allProfiles);
+
+  var syncNote = document.getElementById('syncNote');
+  syncNote.textContent = '';
+  if(profile.childId && session.items.length){
+    syncRecord({
+      id: newId(), childId: profile.childId,
+      startedAt: session.startedAt, endedAt: new Date().toISOString(),
+      bridge: BRIDGE_IDS[selectedTheme] || 'tower',
+      ageBand: profile.ageBand || 'masters',
+      stars: accuracy >= 90 ? 3 : accuracy >= 70 ? 2 : accuracy >= 40 ? 1 : 0,
+      items: session.items.slice(0, 40)
+    });
+    syncNote.textContent = 'Saving for your grown-up...';
+    syncFlush(function(state){
+      syncNote.textContent = state === 'sent' ? 'Saved for your grown-up to see.' : state === 'not_paired' ? 'Saved on this device.' : 'Saved on this device. It will back up next time you are online.';
+    });
+  }
 
   document.getElementById('resultScore').textContent = session.score;
   document.getElementById('resultAccuracy').textContent = accuracy + '%';
@@ -1564,6 +1655,7 @@ function drawLineChart(){
 
 function init(){
   renderSavedProfiles();
+  renderFamilyPlayers();
   showScreen('profile');
 }
 init();

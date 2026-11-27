@@ -58,10 +58,26 @@ async function render() {
   let me;
   try { me = await api('/api/me'); } catch (e) { main.replaceChildren(h('div', { class: 'msg err' }, e.message)); return; }
   if (!me.family) return renderSetup(me);
+  syncThisDevice(me);
   main.replaceChildren(
     playersCard(me), consentCard(me), devicesCard(me), historyCard(me), boardsCard(me), rightsCard(me),
   );
 }
+
+// When this browser is paired, the game here needs the family's players so a child can
+// pick themselves. If the pairing was removed, forget the token so the game stops trying.
+function syncThisDevice(me) {
+  try {
+    const id = localStorage.getItem('tta.deviceId');
+    if (!localStorage.getItem('tta.deviceToken')) return;
+    if (id && !me.devices.some(d => d.id === id)) {
+      ['tta.deviceToken', 'tta.deviceId', 'tta.children'].forEach(k => localStorage.removeItem(k));
+      return;
+    }
+    localStorage.setItem('tta.children', JSON.stringify(me.children.map(k => ({ id: k.id, label: k.familyLabel || k.gameName, ageBand: k.ageBand, avatarId: k.avatarId }))));
+  } catch {}
+}
+const pairedHere = me => { try { const id = localStorage.getItem('tta.deviceId'); return !!(id && localStorage.getItem('tta.deviceToken') && me.devices.some(d => d.id === id)); } catch { return false; } };
 
 function renderSetup(me) {
   const suggested = /^[A-Z]{2}$/.test(me.suggestedCountry || '') ? me.suggestedCountry : 'GB';
@@ -128,15 +144,16 @@ function consentCard(me) {
 
 function devicesCard(me) {
   return h('section', { class: 'card' }, h('h2', {}, 'Play devices'),
-    h('p', {}, 'Pair a family tablet so it can back up rounds without you staying signed in.'),
+    h('p', {}, 'Pair a family tablet so it can back up rounds without you staying signed in. Open this page on the tablet and tap Pair this device; the game on that tablet then lists your players.'),
+    pairedHere(me) ? h('div', { class: 'msg' }, 'This device is paired. Go back to the game and pick a player under "Your family".') : '',
     h('table', {}, h('tbody', {}, ...me.devices.map(d => h('tr', {}, h('td', {}, d.label), h('td', {}, d.last_sync_at ? `Last backup ${new Date(d.last_sync_at).toLocaleString()}` : 'Not backed up yet'),
       h('td', {}, h('button', { class: 'ghost', onclick: safely(async () => { await api(`/api/devices/${d.id}`, { method: 'DELETE' }); flash(`${d.label} removed.`); render(); }) }, 'Remove')))))),
     h('button', { onclick: async () => {
       const label = prompt('Name this device', 'Family tablet'); if (!label) return;
       try {
         const r = await api('/api/devices', { method: 'POST', body: { label } });
-        try { localStorage.setItem('tta.deviceToken', r.token); } catch {}
-        flash('This device is paired.'); render();
+        try { localStorage.setItem('tta.deviceToken', r.token); localStorage.setItem('tta.deviceId', r.device.id); } catch {}
+        flash('This device is paired. Back up progress must be on for rounds to be saved.'); render();
       } catch (e) { flash(e.message, true); }
     } }, 'Pair this device'));
 }
@@ -206,9 +223,11 @@ async function start() {
     },
   });
   if (!window.Clerk.user) {
-    // Staging runs Clerk in waitlist mode: testers request access, a grown-up approves them.
+    // Sign-up is open or waitlist-only depending on the Clerk instance's setting.
+    const signUp = new URLSearchParams(location.search).has('signup');
     if (location.hash.startsWith('#waitlist')) window.Clerk.mountWaitlist($('#signin'), { afterJoinWaitlistUrl: '/parents/' });
-    else window.Clerk.mountSignIn($('#signin'), { routing: 'hash', forceRedirectUrl: '/parents/', signUpForceRedirectUrl: '/parents/', waitlistUrl: '/parents/#waitlist' });
+    else if (signUp) window.Clerk.mountSignUp($('#signin'), { routing: 'hash', signInUrl: '/parents/', forceRedirectUrl: '/parents/', signInForceRedirectUrl: '/parents/' });
+    else window.Clerk.mountSignIn($('#signin'), { routing: 'hash', signUpUrl: '/parents/?signup=1', forceRedirectUrl: '/parents/', signUpForceRedirectUrl: '/parents/', waitlistUrl: '/parents/#waitlist' });
     return;
   }
   window.Clerk.mountUserButton($('#user'));
