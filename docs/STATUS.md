@@ -14,7 +14,7 @@
 - https://timestableadventure-staging.netlify.app : staging database migrated, smoke, security headers, browser and accessibility checks all green (Staging run 15, commit a74e218).
 - Grown-ups page shows Clerk sign-in (Apple, Google, email code, waitlist). Clerk v6 needs its UI bundle loaded first; CSP allows Clerk's *.protect.clerk.com anti-bot service.
 - "Powered by Netlify" badge turned off on staging and production (it linked children to an outside site).
-- All Netlify env vars and GitHub secrets/variables in place. STAGING_MONTHLY_CAP raised to 12 for November (12 staging deploys used = 180 credits). Changes that only touch tests, checks or docs are now checked without a paid deploy.
+- All Netlify env vars and GitHub secrets/variables in place. STAGING_MONTHLY_CAP raised to 13 for November (13 staging deploys used = 195 credits). Changes that only touch tests, checks or docs are now checked without a paid deploy.
 
 ## End-to-end QA on staging (26-27 Nov 2026)
 QA accounts (Clerk dev instance, sign in with code 424242): qa-parent-a+clerk_test@example.com (family with Zara, 8-10, and a 3-5 player) and qa-parent-b+clerk_test@example.com (empty family, used for cross-family checks).
@@ -44,6 +44,7 @@ Security and reliability issues found and fixed:
 - The game now backs up rounds: a grown-up pairs the device from the grown-ups' page, the game lists the family's players under "Your family", and finished rounds are sent to /api/sync (kept on the device when offline). Names typed in the game are never backed up.
 - Grown-ups' page has a sign-up form (?signup=1) and a link from the game.
 - Complaint form removed from the grown-ups' page at the owner's request (28 Nov); privacy notice now names the regulators only. Complaints route is a compliance gap before launch (see COMPLIANCE.md).
+- Grown-ups' area rebuilt to the "Bridge Crossing redesign" canvas (28 Nov): Progress, Players, Settings and Privacy tabs; consent sheets; self-hosted fonts.
 
 Deployed with the user-test changes (previously waiting on branch next-deploy):
 - Clerk telemetry switched off in the server SDK and the grown-ups' page (seen in function logs; children's product).
