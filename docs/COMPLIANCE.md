@@ -16,7 +16,7 @@ This maps controls to the rules for the countries in the onboarding flow. It is 
 | Geolocation | Children's Code std 10 | Country chosen by the parent; Netlify geo only pre-selects it; no city or coordinates stored |
 | Right of access and portability | UK GDPR Art 15, 20; NDPA s.34; COPPA 312.6 | `GET /api/export` |
 | Right to erasure | UK GDPR Art 17; NDPA s.34; COPPA 312.6 | `DELETE /api/account` (reverified), Clerk `user.deleted` webhook, child delete; cascades and purges Blobs |
-| Complaints procedure | UK Data (Use and Access) Act 2025 (from 19 June 2026) | `POST /api/complaints`, acknowledged within 30 days, ICO route shown |
+| Complaints procedure | UK Data (Use and Access) Act 2025 (from 19 June 2026) | **Gap:** complaint form removed from the grown-ups' page at the owner's request (28 Nov 2026). `POST /api/complaints` still exists but nothing links to it. Needs another way to complain (e.g. a named contact) before launch |
 | Written retention policy | COPPA amended rule 312.10 (compliance from 22 April 2026) | Below, enforced daily by `retention` |
 | Security | UK GDPR Art 32; NDPA s.39; COPPA 312.8 | See ARCHITECTURE.md security layers |
 | Child = under 18 | Nigeria NDPA s.31 | Same parent-consent model applies to all players |

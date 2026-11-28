@@ -1,5 +1,5 @@
 // Grown-ups' area: Clerk sign-in, family set-up, players, consent switches,
-// device pairing, history, leaderboards, export, complaints and deletion.
+// device pairing, history, leaderboards, export and deletion.
 const $ = (sel, el = document) => el.querySelector(sel);
 const h = (tag, attrs = {}, ...kids) => {
   const el = document.createElement(tag);
@@ -19,7 +19,6 @@ const PURPOSES = [
   ['product_emails', 'Product emails', 'Occasional news for grown-ups. Never sent to children.'],
 ];
 const BRIDGES = { tower: 'Tower Bridge', 'golden-gate': 'Golden Gate', london: 'London Bridge', 'third-mainland': 'Third Mainland Bridge', '6th-october': '6th October Bridge' };
-const COMPLAINT_TYPES = [['privacy', 'Privacy or my data'], ['child_safety', 'Child safety'], ['accessibility', 'Accessibility'], ['other', 'Something else']];
 const COUNTRIES = [['GB', 'United Kingdom'], ['NG', 'Nigeria'], ['EG', 'Egypt'], ['US', 'United States'], ['IE', 'Ireland'], ['FR', 'France'], ['DE', 'Germany']];
 const titleCase = s => String(s || '').replace(/(^|[-\s])(\p{L})/gu, (m, sep, c) => sep.replace('-', ' ') + c.toUpperCase());
 const countryName = code => { try { return new Intl.DisplayNames(['en'], { type: 'region' }).of(code); } catch { return code; } };
@@ -184,9 +183,6 @@ function boardsCard(me) {
 }
 
 function rightsCard(me) {
-  const msg = h('textarea', { rows: 3, style: 'width:100%', maxlength: 2000, 'aria-label': 'Complaint' });
-  const kind = h('select', { 'aria-label': 'What is it about?' }, ...COMPLAINT_TYPES.map(([v, t]) => h('option', { value: v }, t)));
-  const info = me.complaints || { ackDays: 30, regulator: 'the data protection regulator where you live' };
   return h('section', { class: 'card' }, h('h2', {}, 'Your data'),
     h('div', { class: 'row' },
       h('button', { class: 'ghost', onclick: safely(async () => {
@@ -197,13 +193,7 @@ function rightsCard(me) {
       h('button', { class: 'danger', onclick: async () => {
         if (!confirm('Delete your family, every player and all progress? This cannot be undone.')) return;
         try { await api('/api/account', { method: 'DELETE' }); await window.Clerk.signOut(); location.href = '/'; } catch (e) { flash(e.message, true); }
-      } }, 'Delete account')),
-    h('h2', { style: 'margin-top:16px' }, 'Make a complaint'),
-    h('p', {}, `We acknowledge within ${info.ackDays} days. You can also contact ${info.regulator}.`),
-    kind, msg, h('button', { onclick: async () => {
-      try { const r = await api('/api/complaints', { method: 'POST', body: { category: kind.value, message: msg.value } }); msg.value = ''; flash(`Received. We will reply by ${r.acknowledgeBy}.`); }
-      catch (e) { flash(e.message, true); }
-    } }, 'Send'));
+      } }, 'Delete account')));
 }
 
 async function start() {
