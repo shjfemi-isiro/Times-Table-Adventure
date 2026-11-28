@@ -20,7 +20,6 @@ This maps controls to the rules for the countries in the onboarding flow. It is 
 | Written retention policy | COPPA amended rule 312.10 (compliance from 22 April 2026) | Below, enforced daily by `retention` |
 | Security | UK GDPR Art 32; NDPA s.39; COPPA 312.8 | See ARCHITECTURE.md security layers |
 | Child = under 18 | Nigeria NDPA s.31 | Same parent-consent model applies to all players |
-| Licensing and DPO | Egypt PDPL | **Gap:** licensing from the Personal Data Protection Centre before processing Egyptian users' data |
 | International transfers | UK GDPR Ch V | Database in London. Netlify functions run in the US (cmh) and Clerk is US-based: rely on their DPAs and the UK-US data bridge; record this in the DPIA |
 
 ## Retention policy (enforced by `netlify/functions/retention.mts`)
@@ -41,5 +40,4 @@ This maps controls to the rules for the countries in the onboarding flow. It is 
 1. Complete a DPIA (the Children's Code expects one for this service).
 2. Clerk production instance on your own domain, with bot protection on and the legal consent links.
 3. Decide the US consent method (email plus with delayed confirmation, or card check).
-4. Egypt: PDPL licence, or keep Egypt in "play on device only" until licensed.
-5. Name a contact for privacy complaints and add it to the privacy page.
+4. Name a contact for privacy complaints and add it to the privacy page.

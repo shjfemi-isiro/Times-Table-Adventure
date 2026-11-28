@@ -54,7 +54,7 @@ Gaps found (not bugs in the backend):
 
 ## Still open
 1. Live release: run "Release to production" (needs KFD's approval in GitHub). Live site needs Clerk production keys first, and those need a custom domain.
-2. Legal review of docs/COMPLIANCE.md gaps (US consent method, Egypt licence, DPIA).
+2. Legal review of docs/COMPLIANCE.md gaps (US consent method, DPIA).
 3. Design review agent was stopped before finishing; restart if wanted.
 4. Wire client/sync-client.mjs into the game so real play backs up.
 5. After user tests: set Clerk sign-up back to waitlist.
