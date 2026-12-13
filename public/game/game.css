@@ -1,0 +1,164 @@
+/* Bridge Crossing game. Screens are drawn at 390 x 844 (the design size) and scaled to fit. */
+@font-face{font-family:'Lilita One';font-weight:400;font-display:swap;src:url(/fonts/lilita-one-latin-400-normal.woff2) format('woff2')}
+@font-face{font-family:Nunito;font-weight:700;font-display:swap;src:url(/fonts/nunito-latin-700-normal.woff2) format('woff2')}
+@font-face{font-family:Nunito;font-weight:800;font-display:swap;src:url(/fonts/nunito-latin-800-normal.woff2) format('woff2')}
+@font-face{font-family:Nunito;font-weight:900;font-display:swap;src:url(/fonts/nunito-latin-900-normal.woff2) format('woff2')}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#0A2A78;-webkit-text-size-adjust:100%}
+body{font-family:'Nunito',system-ui,sans-serif;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;touch-action:manipulation;overscroll-behavior:none}
+#frame{position:fixed;inset:0;overflow:hidden;transition:background .3s}
+#stage{position:absolute;left:50%;top:50%;width:390px;height:844px;transform-origin:center center;overflow:hidden}
+#stage > .screen{position:absolute;inset:0;overflow:hidden}
+button{font:inherit;color:inherit}
+a{color:inherit}
+:focus{outline:none}
+:focus-visible{outline:4px solid #FFFFFF;outline-offset:3px;box-shadow:0 0 0 7px #0A2A78}
+[tabindex="-1"]:focus,[tabindex="-1"]:focus-visible{outline:none;box-shadow:none}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.ld{font-family:'Lilita One',sans-serif;font-weight:400}
+.btnreset{border:0;padding:0;background:transparent;cursor:pointer}
+noscript p{color:#fff;font:700 18px Nunito,sans-serif;text-align:center;margin:40vh 20px 0}
+
+/* Game buttons, keypad, tiles: pressed state */
+.kp{position:relative;border:0;padding:0;background:transparent;cursor:pointer}
+.kp .kp-face{transition:transform .07s ease}
+.kp:active .kp-face,.kp.down .kp-face{transform:translateY(5px)}
+button.gb{border:0;padding:0;background:transparent;cursor:pointer;width:100%}
+.gb[disabled]{opacity:.55;cursor:default}
+
+/* Round feedback */
+@keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-9px)}40%{transform:translateX(8px)}60%{transform:translateX(-6px)}80%{transform:translateX(4px)}}
+.shake{animation:shake .4s ease both}
+.tile-off{opacity:.35;pointer-events:none}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes sheetUp{from{transform:translateY(100%)}to{transform:translateY(0)}}
+.veil{animation:fadeIn .2s ease both}
+.sheet{animation:sheetUp .28s cubic-bezier(.2,.9,.3,1) both}
+.drive-off{transition:transform .9s cubic-bezier(.5,0,.6,1);transform:translateX(460px) !important}
+@keyframes countPop{0%{transform:scale(0)}70%{transform:scale(1.2)}100%{transform:scale(1)}}
+.count-badge{animation:countPop .25s ease both}
+.lit-car{filter:drop-shadow(0 0 10px #FFE36B) drop-shadow(0 0 4px #FFFFFF)}
+.screen-in{animation:fadeIn .18s ease both}
+
+/* Add player form */
+.field{display:block;margin:0 0 14px}
+.field > span{display:block;font-family:'Lilita One',sans-serif;font-size:20px;color:#FFFFFF;margin:0 0 8px;-webkit-text-stroke:4px #0A2A78;paint-order:stroke fill}
+.name-input{width:100%;height:58px;border:0;border-radius:20px;padding:0 18px;font:900 24px Nunito,sans-serif;color:#102A5C;background:#FFFFFF;box-shadow:inset 0 0 0 4px #2E9BFF,0 5px 0 #0A2A78;user-select:text;-webkit-user-select:text}
+.name-input:focus-visible{outline:4px solid #FFC81E;outline-offset:2px;box-shadow:inset 0 0 0 4px #2E9BFF}
+.chips{display:grid;gap:10px}
+.chip{position:relative;height:64px;border:0;border-radius:20px;cursor:pointer;background:linear-gradient(180deg,#FFFFFF,#E4EEFC);box-shadow:0 5px 0 #0A2A78;color:#102A5C;font-family:'Lilita One',sans-serif;font-size:21px;line-height:1.05}
+.chip small{display:block;font:900 12px Nunito,sans-serif;color:#3C4F6B;margin-top:2px}
+.chip[aria-pressed="true"]{background:linear-gradient(180deg,#FFF39A,#FFC81E 55%,#F29A00);box-shadow:0 5px 0 #A05400;color:#5A2A00}
+.face-btn{position:relative;width:100%;aspect-ratio:1;border:0;padding:0;border-radius:50%;overflow:hidden;cursor:pointer;background:radial-gradient(circle at 40% 30%,#FFFFFF,#CFE3FF);box-shadow:0 0 0 3px rgba(255,255,255,.7),0 4px 0 3px #0A2A78}
+.face-btn[aria-pressed="true"]{background:radial-gradient(circle at 40% 30%,#FFFFFF,#FFE58A);box-shadow:0 0 0 5px #FFC81E,0 5px 0 5px #A05400}
+.swatch{height:52px;border:0;border-radius:26px;cursor:pointer;box-shadow:0 4px 0 rgba(6,24,70,.55)}
+.swatch[aria-pressed="true"]{box-shadow:0 0 0 4px #FFFFFF,0 0 0 7px #FFC81E,0 5px 0 7px #A05400}
+.scroll-y{overflow-y:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.scroll-y::-webkit-scrollbar,.scroll-x::-webkit-scrollbar{display:none}
+.scroll-x{overflow-x:auto;scrollbar-width:none}
+.gg-tab[aria-selected="true"]{background:linear-gradient(180deg,#FFFFFF,#E4EEFC) !important;color:#102A5C !important;box-shadow:0 3px 0 #0A2A78}
+.toast{position:absolute;left:20px;right:20px;bottom:140px;padding:12px 16px;border-radius:18px;background:#FFFFFF;color:#102A5C;font-weight:900;font-size:16px;text-align:center;box-shadow:0 6px 0 rgba(6,24,70,.5);animation:fadeIn .2s ease both;z-index:20}
+@media (prefers-reduced-motion: reduce){.shake,.veil,.sheet,.count-badge,.screen-in{animation:none}.drive-off{transition:none}}
+
+/* ---- From the design canvas ---- */
+/* Scene */
+@keyframes scPulse{0%,100%{transform:scale(1);opacity:.9}50%{transform:scale(1.18);opacity:.35}}
+@keyframes scBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+@keyframes scSpin{0%,100%{opacity:.85}50%{opacity:.35}}
+.sc-ring{transform-box:fill-box;transform-origin:center;animation:scPulse 1.4s ease-in-out infinite}
+.sc-zip{animation:scBob 2.4s ease-in-out infinite}
+.sc-rot{animation:scSpin .18s linear infinite}
+.sc-car{transition:left .32s cubic-bezier(.3,1.3,.5,1)}
+@media (prefers-reduced-motion: reduce){.sc-ring,.sc-zip,.sc-rot{animation:none}.sc-car{transition:none}}
+/* GameButton */
+.gb{display:block;position:relative;text-decoration:none;-webkit-tap-highlight-color:transparent}
+.gb .gb-body{transition:transform .08s ease}
+.gb:active .gb-body{transform:translateY(6px)}
+.gb:focus-visible{outline:4px solid #FFFFFF;outline-offset:4px;border-radius:40px}
+/* Keypad */
+.kp{position:relative;border:0;padding:0;background:transparent;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.kp .kp-face{transition:transform .07s ease}
+.kp:active .kp-face{transform:translateY(5px)}
+.kp:focus-visible{outline:3px solid #FFFFFF;outline-offset:2px;border-radius:20px}
+/* Main */
+@keyframes spRays{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+@keyframes spHop{0%,16%{transform:translate(0,0)}22%{transform:translate(34px,-26px)}28%,40%{transform:translate(68px,0)}46%{transform:translate(102px,-26px)}52%,64%{transform:translate(136px,0)}70%{transform:translate(170px,-26px)}76%,86%{transform:translate(204px,0)}92%{transform:translate(238px,-24px)}100%{transform:translate(272px,0)}}
+@keyframes spOrb{0%{transform:scale(.2);opacity:0}60%{transform:scale(1.18);opacity:1}100%{transform:scale(1);opacity:1}}
+@keyframes spLoad{from{width:8%}to{width:100%}}
+@keyframes spTw{0%,100%{opacity:.2;transform:scale(.6)}50%{opacity:1;transform:scale(1)}}
+@keyframes spLogo{0%{transform:scale(.6) translateY(20px);opacity:0}70%{transform:scale(1.06)}100%{transform:scale(1);opacity:1}}
+.sp-rays{animation:spRays 40s linear infinite}
+.sp-car{animation:spHop 3s cubic-bezier(.35,.1,.25,1) .3s both}
+.sp-o{transform-box:fill-box;transform-origin:center;opacity:0;animation:spOrb .4s cubic-bezier(.2,.9,.3,1.4) both}
+.sp-o1{animation-delay:.95s}.sp-o2{animation-delay:1.65s}.sp-o3{animation-delay:2.35s}.sp-o4{animation-delay:3.05s}
+.sp-load{animation:spLoad 3.2s ease-in-out .2s both}
+.sp-tw{transform-box:fill-box;transform-origin:center;animation:spTw 2.2s ease-in-out infinite}
+.sp-logo{animation:spLogo .7s cubic-bezier(.2,.9,.3,1.2) .05s both}
+@media (prefers-reduced-motion: reduce){.sp-rays,.sp-car,.sp-o,.sp-load,.sp-tw,.sp-logo{animation:none !important;opacity:1}.sp-car{transform:translate(272px,0)}}
+/* WhoPlaying */
+.wp-card{position:relative;display:block;text-decoration:none;-webkit-tap-highlight-color:transparent}
+.wp-card .f{transition:transform .08s ease}
+.wp-card:active .f{transform:translateY(6px) scale(.98)}
+/* Gate */
+.gt-key{border:0;background:#FFFFFF;border-radius:18px;height:62px;font-family:'Nunito',sans-serif;font-weight:900;font-size:26px;color:#102A5C;box-shadow:0 3px 0 #C9D6E8;cursor:pointer}
+.gt-key:active{transform:translateY(2px);box-shadow:0 1px 0 #C9D6E8}
+/* FirstCrossing */
+@keyframes fcTap{0%,100%{transform:translate(0,0) scale(1)}45%{transform:translate(-6px,-10px) scale(1.05)}60%{transform:translate(0,0) scale(.94)}}
+@keyframes fcRing{0%{transform:scale(.6);opacity:.9}100%{transform:scale(1.6);opacity:0}}
+.fc-hand{animation:fcTap 1.3s ease-in-out infinite}
+.fc-ring{animation:fcRing 1.3s ease-out infinite}
+@media (prefers-reduced-motion: reduce){.fc-hand,.fc-ring{animation:none}}
+/* Home */
+@keyframes hmGlow{0%,100%{transform:scale(1);opacity:.9}50%{transform:scale(1.12);opacity:.45}}
+@keyframes hmBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+.hm-glow{animation:hmGlow 1.8s ease-in-out infinite}
+.hm-bob{animation:hmBob 2.2s ease-in-out infinite}
+.hm-icon{position:relative;display:block;text-decoration:none}
+.hm-icon .f{transition:transform .07s ease}
+.hm-icon:active .f{transform:translateY(5px)}
+@media (prefers-reduced-motion: reduce){.hm-glow,.hm-bob{animation:none}}
+/* Round */
+@keyframes rdPop{0%{transform:scale(.4) rotate(-6deg);opacity:0}60%{transform:scale(1.12) rotate(2deg);opacity:1}100%{transform:scale(1) rotate(-3deg);opacity:1}}
+@keyframes rdIn{0%{transform:translateY(-14px);opacity:0}100%{transform:translateY(0);opacity:1}}
+@keyframes rdDigit{0%{transform:scale(.5)}70%{transform:scale(1.15)}100%{transform:scale(1)}}
+@keyframes rdCaret{0%,49%{opacity:1}50%,100%{opacity:0}}
+@keyframes rdSpark{0%{transform:scale(0);opacity:0}40%{opacity:1}100%{transform:scale(1.2) translateY(-18px);opacity:0}}
+@keyframes rdRing{0%,100%{box-shadow:0 0 0 0 rgba(255,201,60,.9)}50%{box-shadow:0 0 0 5px rgba(255,201,60,0)}}
+.rd-pop{animation:rdPop .42s cubic-bezier(.2,.9,.3,1.3) both}
+.rd-in{animation:rdIn .28s ease-out both}
+.rd-digit{animation:rdDigit .2s cubic-bezier(.2,.9,.3,1.4) both}
+.rd-caret{animation:rdCaret 1s steps(1) infinite}
+.rd-spark{animation:rdSpark .9s ease-out both}
+.rd-now{animation:rdRing 1.2s ease-in-out infinite}
+@media (prefers-reduced-motion: reduce){.rd-pop,.rd-in,.rd-digit,.rd-spark,.rd-now{animation:none}.rd-caret{animation:none}}
+/* RoundBuilders */
+.rb-t{position:relative;border:0;padding:0;background:transparent;cursor:pointer}
+.rb-t .f{transition:transform .08s ease}
+.rb-t:active .f{transform:translateY(6px)}
+@keyframes rbTap{0%,100%{transform:translate(0,0)}50%{transform:translate(-5px,-8px)}}
+.rb-hand{animation:rbTap 1.2s ease-in-out infinite}
+@media (prefers-reduced-motion: reduce){.rb-hand{animation:none}}
+/* RoundLittle */
+.rl-t{position:relative;border:0;padding:0;background:transparent;cursor:pointer}
+.rl-t .f{transition:transform .08s ease}
+.rl-t:active .f{transform:translateY(6px)}
+@keyframes rlPulse{0%,100%{box-shadow:0 0 0 0 rgba(255,255,255,.7),0 5px 0 #0E409A}50%{box-shadow:0 0 0 12px rgba(255,255,255,0),0 5px 0 #0E409A}}
+.rl-sp{animation:rlPulse 1.6s ease-in-out infinite}
+@media (prefers-reduced-motion: reduce){.rl-sp{animation:none}}
+/* Arrival */
+@keyframes arRays{from{transform:rotate(0)}to{transform:rotate(360deg)}}
+@keyframes arStar{0%{transform:scale(0) rotate(-40deg)}65%{transform:scale(1.2) rotate(8deg)}100%{transform:scale(1) rotate(0)}}
+@keyframes arIn{0%{transform:translateY(24px);opacity:0}100%{transform:translateY(0);opacity:1}}
+.ar-rays{animation:arRays 30s linear infinite}
+.ar-s{animation:arStar .5s cubic-bezier(.2,.9,.3,1.3) both}
+.ar-s1{animation-delay:.15s}.ar-s2{animation-delay:.35s}.ar-s3{animation-delay:.55s}
+.ar-in{animation:arIn .4s ease-out .7s both}
+@media (prefers-reduced-motion: reduce){.ar-rays,.ar-s,.ar-in{animation:none}}
+/* Garage */
+.gg-sw{position:relative;border:0;padding:0;background:transparent;cursor:pointer}
+.gg-sw .f{transition:transform .08s ease}
+.gg-sw:active .f{transform:translateY(4px)}
+.gg-tab:has(input:checked){background:linear-gradient(180deg,#FFFFFF,#E4EEFC) !important;color:#102A5C !important;box-shadow:0 3px 0 #0A2A78}
+.gg-tab input{position:absolute;opacity:0;pointer-events:none}
+/* StickerBook */
+.sb-tab{position:relative;border:0;cursor:pointer;flex:none}

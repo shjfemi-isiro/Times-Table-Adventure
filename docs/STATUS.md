@@ -61,10 +61,18 @@ Gaps found (not bugs in the backend):
 - Production env vars complete (Clerk keys pasted by the owner). New Clerk webhook endpoint for the live site. Clerk privacy link now points to the live privacy notice.
 - Release step fixed: migration rehearsal runs as the database owner and always removes its copy. One copy from the failed first run (rehearse-49045388941) may remain in the Neon production project.
 
+## New game front end (13 Dec 2026, staging only)
+- The children's game now follows the "Bridge Crossing game redesign" canvas: splash, Who's playing, grown-up gate, add a player, first crossing, bridge map, rounds for ages 3-5 (how many cars), 6-7 (number tiles) and 8-10 (keypad), pause, Bridge crossed, garage (paint and horns, unlocked with stars) and sticker book.
+- Code in public/game/: engine.js (learning engine, tested in tests/engine.test.mjs), store.js (players on the device and the same backup queue/token as before), art.js (character, car and bridge drawings generated from the canvas components), ui.js, audio.js, game.js. No inline scripts; fonts self-hosted.
+- Learning engine: each fact has its own memory; new facts come twice per round; reviews return after the band's intervals; help fades (numbered posts, blank posts, none); a miss gets "count with me" then a retry; two misses in a row bring an easy fact; a rough round ends on the next right answer.
+- Family players from a paired device back up rounds in the existing format (checked against the server's sync schema). Names from the old game are kept as players aged 8-10.
+- Not carried over from the old game: timer mode, points/badges screen and progress charts (the grown-ups' area has progress).
+- Also: the grown-ups' account button stays at the right edge.
+
 ## Still open
 1. Done 13 Dec with test sign-in. Next: custom domain + Clerk production keys. Was: run "Release to production" (needs KFD's approval in GitHub). Live site needs Clerk production keys first, and those need a custom domain.
 2. Legal review of docs/COMPLIANCE.md gaps (US consent method, DPIA).
 3. Design review agent was stopped before finishing; restart if wanted.
-4. Wire client/sync-client.mjs into the game so real play backs up.
+4. Done: the game backs up rounds for family players on a paired device.
 5. After user tests: set Clerk sign-up back to waitlist.
 6. Legal: rounds pass through Netlify in the US and sign-in data sits with Clerk in the US; check the transfer basis (e.g. UK Extension to the EU-US Data Privacy Framework) in the DPIA.

@@ -23,6 +23,8 @@ button,input,select{font:inherit;color:inherit}
 /* Shell */
 .wrap{max-width:560px;margin:0 auto;padding:0 16px}
 .top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:20px;min-height:64px}
+/* Clerk's account button stretches to fill; keep it at the right edge as designed. */
+#user{flex:1;display:flex;justify-content:flex-end}
 .pill-link{height:44px;padding:0 16px 0 10px;border-radius:22px;background:var(--card);color:var(--ink);text-decoration:none;display:inline-flex;align-items:center;gap:6px;font-weight:800;font-size:15px;box-shadow:0 1px 0 #D5E2EE;white-space:nowrap}
 .pill-link:hover{color:var(--ink);background:#FBFCFE}
 h1.page{margin:20px 0 14px;font-family:'Baloo 2',Nunito,sans-serif;font-weight:700;font-size:32px;line-height:1.1}

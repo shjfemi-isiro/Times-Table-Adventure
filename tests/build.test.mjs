@@ -27,9 +27,13 @@ describe('build and security headers', () => {
     expect(headers).toMatch(/connect-src[^;]*https:\/\/\*\.protect\.clerk\.com:\*/);
     expect(headers).toMatch(/frame-src[^;]*https:\/\/\*\.protect\.clerk\.com/);
   });
-  it('the game page keeps working under the CSP (its inline script is hashed)', () => {
+  it('the game page keeps working under the CSP (scripts are files, never inline)', () => {
     build({ APP_ENV: 'production', CLERK_PUBLISHABLE_KEY: pk });
-    expect(read('_headers')).toMatch(/'sha256-[A-Za-z0-9+/=]+'/);
+    const game = read('index.html');
+    expect(game).toContain('<script type="module" src="/game/game.js">');
+    expect(game).not.toMatch(/<script(?![^>]*\bsrc=)[^>]*>\s*\S/);
+    for (const f of ['game.js', 'engine.js', 'store.js', 'art.js', 'ui.js', 'audio.js', 'game.css']) expect(read('game/' + f).length).toBeGreaterThan(100);
+    expect(read('_headers')).not.toMatch(/script-src[^;]*'unsafe-inline'/);
     expect(read('parents/index.html')).not.toContain('%%');
   });
   it('migrations are expand-only', () => {
