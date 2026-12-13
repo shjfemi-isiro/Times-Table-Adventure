@@ -54,8 +54,15 @@ Gaps found (not bugs in the backend):
 - The game at / does not use the sync client yet, so real play stays on the device. QA rounds were sent through the API as a paired tablet would.
 - Game: answer box stays green after a wrong answer; suggested country can be wrong (showed US for a UK user).
 
+
+## Live (13 Dec 2026)
+- https://timestableadventure.netlify.app runs the full platform (commit fc1fbc6, Release to production run 49045848979, all checks green). Sign-up: https://timestableadventure.netlify.app/parents/?signup=1
+- Uses Clerk's development (test) instance, as chosen by the owner: sign-in shows test limits; accounts must be recreated when moving to Clerk production keys on a custom domain.
+- Production env vars complete (Clerk keys pasted by the owner). New Clerk webhook endpoint for the live site. Clerk privacy link now points to the live privacy notice.
+- Release step fixed: migration rehearsal runs as the database owner and always removes its copy. One copy from the failed first run (rehearse-49045388941) may remain in the Neon production project.
+
 ## Still open
-1. Live release: run "Release to production" (needs KFD's approval in GitHub). Live site needs Clerk production keys first, and those need a custom domain.
+1. Done 13 Dec with test sign-in. Next: custom domain + Clerk production keys. Was: run "Release to production" (needs KFD's approval in GitHub). Live site needs Clerk production keys first, and those need a custom domain.
 2. Legal review of docs/COMPLIANCE.md gaps (US consent method, DPIA).
 3. Design review agent was stopped before finishing; restart if wanted.
 4. Wire client/sync-client.mjs into the game so real play backs up.
